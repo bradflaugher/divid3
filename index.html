@@ -1293,8 +1293,8 @@
   //       table lets the user pick the site each route opens
   //  v23: no-sign-in defaults (Brave Ask for ai, AP News for news,
   //       OpenStreetMap for maps); Kagi, Mojeek and Threads removed
-  const EMBEDDINGS_VERSION = '23';
-  const EMBEDDINGS_URL = `/search-embeddings.json?v=${EMBEDDINGS_VERSION}`;
+  // Stamped with a per-file SHA-256 `?v=` hash at deploy time by scripts/fingerprint_assets.py.
+  const EMBEDDINGS_URL = '/search-embeddings.json';
   // 220 ms (was 150) is the iOS-tuned middle ground: fast enough that the
   // hint feels live to a typist, slow enough that a fast typist generates
   // ~2 inferences for a 10-char query instead of ~10. Each WASM inference
@@ -2103,7 +2103,7 @@
       const ctl = new AbortController();
       const timer = setTimeout(() => ctl.abort(), FETCH_TIMEOUT_MS);
       try {
-        const response = await fetch(`/search-config.json?v=${EMBEDDINGS_VERSION}`, { signal: ctl.signal });
+        const response = await fetch('/search-config.json', { signal: ctl.signal });
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);
         }

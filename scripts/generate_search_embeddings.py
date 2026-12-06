@@ -18,7 +18,8 @@ Implementation notes
   an `examples` field per route so future regenerations can be diffed.
 * Run from the repo root: `python3 scripts/generate_search_embeddings.py`
 
-After regenerating, bump `EMBEDDINGS_VERSION` in index.html so client
+After regenerating, `scripts/fingerprint_assets.py` automatically stamps the
+SHA-256 content hash onto `/search-embeddings.json` at deploy time so client
 caches are invalidated atomically.
 """
 
@@ -229,7 +230,7 @@ def main() -> int:
         encoding="utf-8",
     )
 
-    print("done. Remember to bump EMBEDDINGS_VERSION in index.html.")
+    print("done. Deploy-time fingerprinting will automatically bust client caches.")
     return 0
 
 

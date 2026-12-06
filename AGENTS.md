@@ -120,8 +120,8 @@ npx playwright test tests/mobile-and-webkit.spec.ts  # Safari-focused suite
 ### `serve.json` must exist
 `cleanUrls: false` prevents `serve` from 301-redirecting `/index.html?q=foo` to `/?q=foo` and **dropping the query string**. Cloudflare Pages preserves it in production, but the dev server does not without this config.
 
-### `EMBEDDINGS_VERSION` must be bumped when `search-embeddings.json` changes
-The page fetches `/search-embeddings.json?v=${EMBEDDINGS_VERSION}`. Without a version bump, iOS Safari may serve a stale cached JSON body alongside a freshly fetched `index.html`, breaking routing. The `_headers` file also pins this URL to a 1-hour TTL with `must-revalidate` as a safety net.
+### Cache busting for `search-embeddings.json` and `search-config.json` is automatic
+`scripts/fingerprint_assets.py` stamps `/search-embeddings.json?v=<sha256[:8]>` and `/search-config.json?v=<sha256[:8]>` in `index.html` at deploy time whenever either file changes, so iOS Safari never pairs a stale cached JSON body with a freshly fetched HTML shell. The `_headers` file also pins both URLs to a 1-hour TTL with `must-revalidate` as a safety net.
 
 ### Embeddings must stay L2-normalized
 The runtime assumes `cos(a,b) ≡ a·b`. If you regenerate `search-embeddings.json`, verify:
@@ -268,11 +268,11 @@ JS sets `body[data-keyboard="open"]` whenever `visualViewport` reports an inset 
 ### Auto-retry only for transient failures
 `isTransientError()` whitelists `AbortError`, network/fetch/timeout messages, and HTTP 408/429/5xx. **Do not** add 4xx (other than 408/429) to that whitelist — a 404 means the URL is wrong, retrying just burns the user's data plan and never succeeds.
 
-### Bumping `EMBEDDINGS_VERSION` is mandatory
-Every change to `search-embeddings.json` (including via `scripts/generate_search_embeddings.py`) must be paired with a bump of `EMBEDDINGS_VERSION` in `index.html`. Without it iOS Safari can serve a stale cached body alongside a freshly-fetched HTML and routing silently breaks.
+### Deploy-time cache busting is automatic
+`scripts/fingerprint_assets.py` automatically stamps `/search-embeddings.json` and `/search-config.json` with their SHA-256 content hashes at deploy time.
 
 ### Source phrases live in `scripts/search_phrases.json`
-`search-embeddings.json` is a build artifact. Edit phrases in `scripts/search_phrases.json`, run `python3 scripts/generate_search_embeddings.py`, sanity-check with the L2-normalization snippet in the README, then bump `EMBEDDINGS_VERSION`.
+`search-embeddings.json` is a build artifact. Edit phrases in `scripts/search_phrases.json`, run `python3 scripts/generate_search_embeddings.py`, and sanity-check with the L2-normalization snippet in the README.
 
 ### Mobile keyboard handling
 - Viewport meta includes `interactive-widget=resizes-content` (modern Chrome/Safari shrink layout viewport automatically).
