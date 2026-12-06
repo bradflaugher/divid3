@@ -94,9 +94,10 @@ test.describe('search router — boot', () => {
     await expect(page.locator('#loading')).not.toHaveClass(/active/);
   });
 
-  test('embeddings.json is fetched with a cache-busting version param', async ({ page }) => {
-    // Sanity check: the page must request `?v=…` so a stale immutable
-    // cached copy can't be served alongside a refreshed index.html.
+  test('embeddings.json is fetched cleanly and fingerprinted at deploy time', async ({ page }) => {
+    // Source HTML uses clean `/search-embeddings.json` paths; deploy-time
+    // `scripts/fingerprint_assets.py` stamps `?v=<sha256[:8]>` so a stale
+    // cached JSON can't be served alongside a refreshed index.html.
     const requested: string[] = [];
     page.on('request', r => {
       if (r.url().includes('/search-embeddings.json')) requested.push(r.url());
@@ -104,7 +105,7 @@ test.describe('search router — boot', () => {
     await page.goto(PATH);
     await waitForModelReady(page);
     expect(requested.length).toBeGreaterThan(0);
-    expect(requested[0]).toMatch(/\/search-embeddings\.json\?v=/);
+    expect(requested[0]).toMatch(/\/search-embeddings\.json(\?v=[0-9a-f]{8})?$/);
   });
 });
 

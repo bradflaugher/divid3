@@ -53,10 +53,6 @@ FINGERPRINTED_META_KEYS = frozenset(
 )
 
 TAG_RE = re.compile(r"<(link|script|meta)\b([^>]*?)(/?)>", re.IGNORECASE | re.DOTALL)
-INLINE_SCRIPT_RE = re.compile(
-    r"(<script\b[^>]*>)(.*?)(</script>)",
-    re.IGNORECASE | re.DOTALL,
-)
 INLINE_JSON_REF_RE = re.compile(
     r"""(['"`])(/[^'"`\s]+?\.json)(?:\?v=[a-zA-Z0-9_-]+)?\1"""
 )
@@ -198,6 +194,41 @@ def _replace_attr_value(tag_text: str, attr_name: str, new_value: str) -> str:
     return pattern.sub(lambda m: f"{m.group(1)}{m.group(2)}{new_value}{m.group(2)}", tag_text, count=1)
 
 
+def _stamp_inline_scripts(html_text: str, site_root: Path, base: Path) -> tuple[str, int]:
+    """Stamp quoted root-relative ``.json`` paths inside inline script blocks."""
+    lower = html_text.lower()
+    out: list[str] = []
+    pos = 0
+    stamped = 0
+
+    def _replace_json(match: re.Match[str]) -> str:
+        nonlocal stamped
+        quote, raw_path = match.group(1), match.group(2)
+        target = resolve_local_file(site_root, base, raw_path)
+        if target is None:
+            return match.group(0)
+        stamped += 1
+        return f"{quote}{raw_path}?v={file_hash(target)}{quote}"
+
+    while True:
+        start = lower.find("<script", pos)
+        if start == -1:
+            out.append(html_text[pos:])
+            break
+        gt = html_text.find(">", start)
+        if gt == -1:
+            out.append(html_text[pos:])
+            break
+        end = lower.find("</script", gt + 1)
+        if end == -1:
+            out.append(html_text[pos:])
+            break
+        out.append(html_text[pos : gt + 1])
+        out.append(INLINE_JSON_REF_RE.sub(_replace_json, html_text[gt + 1 : end]))
+        pos = end
+    return "".join(out), stamped
+
+
 def stamp_html_files(site_root: Path) -> int:
     """Stamp local asset URLs in all top-level ``*.html`` files."""
     count = 0
@@ -241,23 +272,8 @@ def stamp_html_files(site_root: Path) -> int:
             return _replace_attr_value(full_tag, attr_to_stamp, stamped)
 
         updated = TAG_RE.sub(_replace_tag, original)
-
-        def _replace_inline_script(script_match: re.Match[str], base: Path = html_path.parent) -> str:
-            nonlocal count
-            open_tag, body, close_tag = script_match.groups()
-
-            def _replace_json(json_match: re.Match[str]) -> str:
-                nonlocal count
-                quote, raw_path = json_match.group(1), json_match.group(2)
-                target = resolve_local_file(site_root, base, raw_path)
-                if target is None:
-                    return json_match.group(0)
-                count += 1
-                return f"{quote}{raw_path}?v={file_hash(target)}{quote}"
-
-            return f"{open_tag}{INLINE_JSON_REF_RE.sub(_replace_json, body)}{close_tag}"
-
-        updated = INLINE_SCRIPT_RE.sub(_replace_inline_script, updated)
+        updated, inline_count = _stamp_inline_scripts(updated, site_root, html_path.parent)
+        count += inline_count
         if updated != original:
             html_path.write_text(updated, encoding="utf-8")
     return count
