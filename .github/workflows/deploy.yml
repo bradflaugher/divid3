@@ -56,6 +56,7 @@ jobs:
             --exclude='ruff.toml' \
             --exclude='serve.json' \
             ./ _site/
+          python3 scripts/fingerprint_assets.py _site
           test -f _site/index.html
           test -f _site/_headers
           test -f _site/models/sentence-transformers/all-MiniLM-L6-v2/onnx/model_quantized.onnx
