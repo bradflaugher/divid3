@@ -14,21 +14,27 @@ MUTED = (148, 148, 148, 255)
 
 SVG_ICON = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
   <title id="title">divid3 icon</title>
-  <desc id="desc">A minimal diagonal slash dividing a square field.</desc>
-  <rect width="1024" height="1024" rx="224" fill="#000"/>
-  <path d="M631 128 346 896" fill="none" stroke="#fff" stroke-width="132" stroke-linecap="round"/>
+  <desc id="desc">A minimal white division mark on a dark rounded square.</desc>
+  <rect x="20" y="20" width="984" height="984" rx="216" fill="#0b0b0e" stroke="#2c2c34" stroke-width="40"/>
+  <path d="M220 512H804" fill="none" stroke="#fff" stroke-width="124" stroke-linecap="round"/>
+  <circle cx="512" cy="272" r="82" fill="#fff"/>
+  <circle cx="512" cy="752" r="82" fill="#fff"/>
 </svg>
 '''
 
 SVG_MARK = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
-  <title id="title">divid3 slash mark</title>
-  <desc id="desc">A standalone diagonal slash mark for divid3.</desc>
-  <path d="M631 128 346 896" fill="none" stroke="currentColor" stroke-width="132" stroke-linecap="round"/>
+  <title id="title">divid3 division mark</title>
+  <desc id="desc">A standalone division mark for divid3.</desc>
+  <path d="M220 512H804" fill="none" stroke="currentColor" stroke-width="124" stroke-linecap="round"/>
+  <circle cx="512" cy="272" r="82" fill="currentColor"/>
+  <circle cx="512" cy="752" r="82" fill="currentColor"/>
 </svg>
 '''
 
 SVG_MASK = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <path d="M631 128 346 896" fill="none" stroke="#000" stroke-width="132" stroke-linecap="round"/>
+  <path d="M220 512H804" fill="none" stroke="#000" stroke-width="124" stroke-linecap="round"/>
+  <circle cx="512" cy="272" r="82" fill="#000"/>
+  <circle cx="512" cy="752" r="82" fill="#000"/>
 </svg>
 '''
 
@@ -45,8 +51,8 @@ def rounded_rect(draw: ImageDraw.ImageDraw, xy, radius, fill):
 
 
 def slash_bbox(size: int):
-    # Coordinates are proportional to SVG source path M631 128 346 896.
-    return (0.6162109375 * size, 0.125 * size, 0.337890625 * size, 0.875 * size)
+    # Horizontal division bar matching SVG M220 512H804.
+    return (0.21484375 * size, 0.5 * size, 0.78515625 * size, 0.5 * size)
 
 
 def draw_slash(draw: ImageDraw.ImageDraw, size: int, fill=WHITE, scale: float = 1.0):
@@ -56,53 +62,59 @@ def draw_slash(draw: ImageDraw.ImageDraw, size: int, fill=WHITE, scale: float = 
     y1 = cy + (y1 - cy) * scale
     x2 = cx + (x2 - cx) * scale
     y2 = cy + (y2 - cy) * scale
-    width = max(1, int(size * 0.129 * scale))
-    draw.line((x1, y1, x2, y2), fill=fill, width=width)
+    width = max(1, int(round(size * 0.121 * scale)))
     r = width / 2
-    draw.ellipse((x1-r, y1-r, x1+r, y1+r), fill=fill)
-    draw.ellipse((x2-r, y2-r, x2+r, y2+r), fill=fill)
+    draw.rounded_rectangle((x1 - r, y1 - r, x2 + r, y2 + r), radius=r, fill=fill)
+    dot_r = max(1.0, size * 0.080 * scale)
+    for dy in (-0.234375, 0.234375):
+        py = cy + dy * size * scale
+        draw.ellipse((cx - dot_r, py - dot_r, cx + dot_r, py + dot_r), fill=fill)
 
 
 def icon(size: int, bg=BLACK, fg=WHITE, radius_ratio=0.21875, transparent_bg=False, slash_scale=1.0) -> Image.Image:
-    img = Image.new("RGBA", (size, size), TRANSPARENT if transparent_bg else bg)
+    ss = 4 if size <= 512 else 2
+    big = size * ss
+    img = Image.new("RGBA", (big, big), TRANSPARENT)
     draw = ImageDraw.Draw(img)
     if not transparent_bg:
-        # Explicit rounded geometry for platforms that do not apply a mask.
-        radius = int(size * radius_ratio)
-        mask = Image.new("L", (size, size), 0)
-        md = ImageDraw.Draw(mask)
-        md.rounded_rectangle((0, 0, size, size), radius=radius, fill=255)
-        base = Image.new("RGBA", (size, size), bg)
-        base.putalpha(mask)
-        img = base
-        draw = ImageDraw.Draw(img)
-    draw_slash(draw, size, fill=fg, scale=slash_scale)
-    return img
+        radius = int(big * radius_ratio)
+        fill_bg = (11, 11, 14, 255) if bg == BLACK else bg
+        border = (44, 44, 52, 255) if bg == BLACK else None
+        inset = max(1, int(big * 0.02)) if border else 0
+        bw = max(1, int(big * 0.039)) if border else 0
+        draw.rounded_rectangle((inset, inset, big - inset - 1, big - inset - 1), radius=radius, fill=fill_bg, outline=border, width=bw)
+    draw_slash(draw, big, fill=fg, scale=slash_scale)
+    return img.resize((size, size), Image.Resampling.LANCZOS)
 
 
 def maskable_icon(size: int, bg=BLACK, fg=WHITE) -> Image.Image:
-    # Full-bleed opaque background; slash stays comfortably inside the 80% safe zone.
-    img = Image.new("RGBA", (size, size), bg)
+    ss = 4 if size <= 512 else 2
+    big = size * ss
+    img = Image.new("RGBA", (big, big), (11, 11, 14, 255) if bg == BLACK else bg)
     draw = ImageDraw.Draw(img)
-    draw_slash(draw, size, fill=fg, scale=0.82)
-    return img
+    draw_slash(draw, big, fill=fg, scale=0.80)
+    return img.resize((size, size), Image.Resampling.LANCZOS)
 
 
 def mono_icon(size: int, fg=WHITE) -> Image.Image:
-    img = Image.new("RGBA", (size, size), TRANSPARENT)
+    ss = 4 if size <= 512 else 2
+    big = size * ss
+    img = Image.new("RGBA", (big, big), TRANSPARENT)
     draw = ImageDraw.Draw(img)
-    draw_slash(draw, size, fill=fg, scale=0.82)
-    return img
+    draw_slash(draw, big, fill=fg, scale=0.80)
+    return img.resize((size, size), Image.Resampling.LANCZOS)
 
 
 def find_font(size: int, weight: str = "regular"):
     candidates = [
+        "/usr/share/fonts/liberation/LiberationSans-Regular.ttf",
         "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
         "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
         "/usr/share/fonts/opentype/noto/NotoSansCJKsc-Regular.otf",
     ]
     if weight == "bold":
         candidates = [
+            "/usr/share/fonts/liberation/LiberationSans-Bold.ttf",
             "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
             "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
             "/usr/share/fonts/opentype/noto/NotoSansCJKsc-Bold.otf",
