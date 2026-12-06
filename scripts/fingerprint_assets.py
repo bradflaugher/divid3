@@ -53,6 +53,13 @@ FINGERPRINTED_META_KEYS = frozenset(
 )
 
 TAG_RE = re.compile(r"<(link|script|meta)\b([^>]*?)(/?)>", re.IGNORECASE | re.DOTALL)
+INLINE_SCRIPT_RE = re.compile(
+    r"(<script\b[^>]*>)(.*?)(</script>)",
+    re.IGNORECASE | re.DOTALL,
+)
+INLINE_JSON_REF_RE = re.compile(
+    r"""(['"`])(/[^'"`\s]+?\.json)(?:\?v=[a-zA-Z0-9_-]+)?\1"""
+)
 ATTR_RE = re.compile(
     r"""([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)')""",
     re.DOTALL,
@@ -234,6 +241,23 @@ def stamp_html_files(site_root: Path) -> int:
             return _replace_attr_value(full_tag, attr_to_stamp, stamped)
 
         updated = TAG_RE.sub(_replace_tag, original)
+
+        def _replace_inline_script(script_match: re.Match[str], base: Path = html_path.parent) -> str:
+            nonlocal count
+            open_tag, body, close_tag = script_match.groups()
+
+            def _replace_json(json_match: re.Match[str]) -> str:
+                nonlocal count
+                quote, raw_path = json_match.group(1), json_match.group(2)
+                target = resolve_local_file(site_root, base, raw_path)
+                if target is None:
+                    return json_match.group(0)
+                count += 1
+                return f"{quote}{raw_path}?v={file_hash(target)}{quote}"
+
+            return f"{open_tag}{INLINE_JSON_REF_RE.sub(_replace_json, body)}{close_tag}"
+
+        updated = INLINE_SCRIPT_RE.sub(_replace_inline_script, updated)
         if updated != original:
             html_path.write_text(updated, encoding="utf-8")
     return count

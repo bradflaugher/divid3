@@ -192,8 +192,7 @@ python3 scripts/eval_routing.py
 # 3. Regenerate the runtime artifacts.
 python3 scripts/generate_search_embeddings.py
 
-# 4. Bump EMBEDDINGS_VERSION in index.html so caches invalidate atomically.
-#    (search the file for EMBEDDINGS_VERSION = '...')
+# 4. Deploy-time fingerprinting automatically busts caches for search-embeddings.json and search-config.json.
 
 # 5. Sanity-check the change locally.
 npm run lint     # validates schema + corpus rules + drift with search-config.json

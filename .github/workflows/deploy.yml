@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 # Least privilege by default; the job widens only what it needs.
 permissions: {}

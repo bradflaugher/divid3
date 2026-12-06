@@ -25,11 +25,11 @@ CI runs all of these, plus CodeQL and Dependency Review.
 
 ## Read AGENTS.md first
 
-[`AGENTS.md`](AGENTS.md) is the maintainer guide. It explains the iOS-reliability constraints (single-threaded WASM, no live inference on mobile, the crash-loop guard), the `EMBEDDINGS_VERSION` bump rule, and other gotchas. Several things that look like bugs are deliberate.
+[`AGENTS.md`](AGENTS.md) is the maintainer guide. It explains the iOS-reliability constraints (single-threaded WASM, no live inference on mobile, the crash-loop guard), deploy-time cache fingerprinting, and other gotchas. Several things that look like bugs are deliberate.
 
 Common changes:
 
-- **Routing phrases, engines, bangs, keywords:** edit `scripts/search_phrases.json`, run `python3 scripts/generate_search_embeddings.py`, bump `EMBEDDINGS_VERSION` in `index.html`, and add cases to `tests/unit/test_routing.py`.
+- **Routing phrases, engines, bangs, keywords:** edit `scripts/search_phrases.json`, run `python3 scripts/generate_search_embeddings.py`, and add cases to `tests/unit/test_routing.py` (cache busting is automatic at deploy time).
 - **UI or routing logic:** add or adjust a Playwright test that asserts on `data-*` attributes, not visible text.
 
 ## Security
