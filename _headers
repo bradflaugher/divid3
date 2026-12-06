@@ -54,15 +54,15 @@
 /fonts/*
   Cache-Control: public, max-age=604800
 /*.png
-  Cache-Control: public, max-age=604800
+  Cache-Control: public, max-age=0, must-revalidate
 /*.svg
-  Cache-Control: public, max-age=604800
+  Cache-Control: public, max-age=0, must-revalidate
 /favicon.ico
-  Cache-Control: public, max-age=604800
+  Cache-Control: public, max-age=0, must-revalidate
 /search.webmanifest
-  Cache-Control: public, max-age=604800
+  Cache-Control: public, max-age=0, must-revalidate
 /browserconfig.xml
-  Cache-Control: public, max-age=604800
+  Cache-Control: public, max-age=0, must-revalidate
 
 # OpenSearch description: served as XML so Chromium / Firefox can
 # auto-discover divid3 as a search engine. Browsers refetch this rarely
