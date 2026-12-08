@@ -1624,34 +1624,6 @@
   const qParam = _params.get('q');
   const isRedirecting = qParam !== null;
 
-  // ───────────────────────────────────────────────────────────────────────
-  // Chrome Android search-engine registration helper
-  //
-  // Chrome for Android only offers to add a site as a search engine after
-  // the user has performed a search on it. Because divid3's homepage has
-  // no query string, first-time visitors never trigger that flow unless
-  // they manually type `/?q=test`. We detect Chrome Android and, once per
-  // session, append a demo query so the routing overlay appears. The user
-  // can cancel or let it redirect — either way Chrome sees a search result
-  // come from divid3 and offers to add it under Settings → Search engine.
-  // ───────────────────────────────────────────────────────────────────────
-  function isChromeAndroid() {
-    const ua = navigator.userAgent;
-    return /Android/.test(ua) && /Chrome/.test(ua) && !/Edg|OPR|Brave/.test(ua);
-  }
-  const CHROME_ANDROID_DEMO_KEY = 'divid3-chrome-android-demo';
-  function shouldTriggerChromeAndroidDemo() {
-    if (!isChromeAndroid()) return false;
-    if (isRedirecting) return false;
-    try {
-      if (sessionStorage.getItem(CHROME_ANDROID_DEMO_KEY) === '1') return false;
-    } catch (_) {}
-    return true;
-  }
-  function markChromeAndroidDemoDone() {
-    try { sessionStorage.setItem(CHROME_ANDROID_DEMO_KEY, '1'); } catch (_) {}
-  }
-
   if (_params.get('lite') === '1') {
     keywordMode = true;
     console.log('Search router: keyword mode (?lite=1 opt-in)');
@@ -3242,20 +3214,6 @@
         performRoute(trimmed, false);
       })();
     }
-  } else if (shouldTriggerChromeAndroidDemo()) {
-    // Chrome Android needs to see a search result come from divid3 before
-    // it offers to add the engine. Redirect once per session to a demo
-    // query so the routing overlay appears and the user can confirm.
-    markChromeAndroidDemoDone();
-    const demoUrl = new URL(location.href);
-    demoUrl.searchParams.set('q', 'test');
-    history.replaceState(null, '', demoUrl.toString());
-    search.value = 'test';
-    (async () => {
-      await initPromise;
-      if (pendingRedirectAborted) return;
-      performRoute('test', false);
-    })();
   }
 </script>
 </body>
