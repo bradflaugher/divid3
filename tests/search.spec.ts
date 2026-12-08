@@ -797,6 +797,26 @@ test.describe('search router — browser registration', () => {
     await expect(link).toHaveCount(1);
     await expect(link).toHaveAttribute('href', '/setup.html');
   });
+
+  test('Chrome Android landing on / does not auto-submit a demo query', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({
+      baseURL,
+      userAgent:
+        'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+    });
+    const page = await context.newPage();
+    try {
+      await page.goto(PATH);
+      await waitForModelReady(page);
+
+      const url = new URL(page.url());
+      expect(url.searchParams.has('q')).toBe(false);
+      await expect(page.locator('#search')).toHaveValue('');
+      await expect(page.locator('#overlay')).not.toHaveClass(/active/);
+    } finally {
+      await context.close();
+    }
+  });
 });
 
 // ───────────────────────────────────────────────────────────────────────
