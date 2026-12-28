@@ -41,6 +41,7 @@
   },
   "homepage": "https://divid3.com/",
   "overrides": {
+    "domutils": "^4.1.2",
     "serve": {
       "compression": "^1.8.2"
     }
